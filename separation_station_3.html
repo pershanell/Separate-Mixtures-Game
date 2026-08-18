@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Separation Station</title>
+<style>
+  :root{
+    --navy:#16324A;
+    --navy-deep:#0E2233;
+    --teal:#2E8F8A;
+    --teal-light:#7FC7C2;
+    --gold:#D9A441;
+    --cream:#FBF8F1;
+    --paper:#FFFDF7;
+    --red:#C0392B;
+    --green:#2E8F5A;
+    font-family:'Segoe UI', 'Trebuchet MS', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(46,143,138,0.18), transparent 40%),
+      radial-gradient(circle at 85% 85%, rgba(217,164,65,0.15), transparent 45%),
+      var(--navy);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    color:var(--navy);
+  }
+  .app{
+    width:100%;
+    max-width:760px;
+  }
+  .card{
+    background:var(--cream);
+    border-radius:20px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.35);
+    padding:26px 30px 30px;
+    position:relative;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,0.4);
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:
+      linear-gradient(180deg, rgba(217,164,65,0.10), transparent 18%);
+    pointer-events:none;
+  }
+  h1{
+    margin:0 0 2px;
+    font-size:26px;
+    color:var(--navy);
+    letter-spacing:0.3px;
+  }
+  .subtitle{
+    margin:0 0 18px;
+    color:var(--teal);
+    font-size:14.5px;
+    font-style:italic;
+  }
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .progress{
+    display:flex;
+    gap:6px;
+  }
+  .dot{
+    width:14px;height:14px;border-radius:50%;
+    background:#e2ddce;
+    border:2px solid #cfc7ae;
+    transition:all .25s ease;
+  }
+  .dot.done{ background:var(--teal); border-color:var(--teal);}
+  .dot.current{ background:var(--gold); border-color:var(--gold); transform:scale(1.25);}
+  .score{
+    font-weight:700;
+    color:var(--navy);
+    background:#fff;
+    padding:4px 12px;
+    border-radius:999px;
+    font-size:14px;
+    border:1px solid #e5dfcd;
+  }
+  .mixture-box{
+    background:#fff;
+    border:1px solid #e6e0cd;
+    border-radius:14px;
+    padding:12px 16px;
+    margin-bottom:14px;
+  }
+  .mixture-box h2{
+    margin:0 0 3px;
+    font-size:19px;
+    color:var(--navy);
+  }
+  .mixture-box p{
+    margin:0;
+    font-size:14px;
+    color:#555;
+  }
+  canvas{
+    display:block;
+    width:100%;
+    height:auto;
+    background:linear-gradient(180deg,#eef6f5,#ffffff 60%);
+    border-radius:14px;
+    border:1px solid #dfe7e2;
+    margin-bottom:16px;
+  }
+  .methods{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:10px;
+    margin-bottom:6px;
+  }
+  .method-btn{
+    background:#fff;
+    border:2px solid #e2ddce;
+    border-radius:12px;
+    padding:10px 6px;
+    cursor:pointer;
+    font-size:12.5px;
+    font-weight:700;
+    color:var(--navy);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+    transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .method-btn .icon{ font-size:22px; }
+  .method-btn:hover:not(:disabled){
+    border-color:var(--teal);
+    transform:translateY(-2px);
+    box-shadow:0 6px 14px rgba(46,143,138,0.25);
+  }
+  .method-btn:disabled{
+    opacity:0.45;
+    cursor:default;
+  }
+  .method-btn.picked-correct{
+    border-color:var(--green);
+    background:#eafaf0;
+  }
+  .method-btn.picked-wrong{
+    border-color:var(--red);
+    background:#fdecec;
+  }
+  .result-panel{
+    margin-top:12px;
+    border-radius:14px;
+    padding:14px 16px;
+    font-size:14.5px;
+    line-height:1.4;
+    display:none;
+    align-items:center;
+    gap:12px;
+    justify-content:space-between;
+    flex-wrap:wrap;
+  }
+  .result-panel.show{ display:flex; animation:pop .25s ease; }
+  @keyframes pop{ from{transform:scale(0.9); opacity:0;} to{transform:scale(1); opacity:1;} }
+  .result-panel.success{ background:#e9f8ef; border:1.5px solid var(--green); color:#184d31;}
+  .result-panel.fail{ background:#fdeeee; border:1.5px solid var(--red); color:#6e1f17;}
+  .result-text b{ display:block; font-size:15.5px; margin-bottom:2px;}
+  .next-btn{
+    border:none;
+    padding:10px 18px;
+    border-radius:999px;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    color:#fff;
+    white-space:nowrap;
+  }
+  .result-panel.success .next-btn{ background:var(--green);}
+  .result-panel.fail .next-btn{ background:var(--red);}
+  .next-btn:hover{ filter:brightness(1.08); }
+
+  .shake{ animation:shakeAnim .4s; }
+  @keyframes shakeAnim{
+    0%,100%{ transform:translateX(0); }
+    20%{ transform:translateX(-6px); }
+    40%{ transform:translateX(6px); }
+    60%{ transform:translateX(-4px); }
+    80%{ transform:translateX(4px); }
+  }
+
+  /* Start / End screens */
+  .screen{ text-align:center; padding:20px 6px; }
+  .screen h1{ font-size:30px; }
+  .screen .lede{ color:#4a5568; font-size:15px; margin:6px 0 20px; line-height:1.5;}
+  .big-btn{
+    background:var(--teal);
+    color:#fff;
+    border:none;
+    padding:14px 30px;
+    border-radius:999px;
+    font-size:16px;
+    font-weight:700;
+    cursor:pointer;
+    box-shadow:0 8px 18px rgba(46,143,138,0.35);
+  }
+  .big-btn:hover{ filter:brightness(1.06); transform:translateY(-1px); }
+  .method-legend{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:8px 20px;
+    text-align:left;
+    max-width:480px;
+    margin:0 auto 22px;
+    font-size:13.5px;
+    color:#555;
+  }
+  .method-legend div{ display:flex; gap:8px; align-items:center;}
+  .rank{
+    font-size:20px;
+    font-weight:700;
+    color:var(--gold);
+    margin:6px 0 2px;
+  }
+  .final-score{
+    font-size:44px;
+    font-weight:800;
+    color:var(--navy);
+    margin:6px 0;
+  }
+  .stars{ font-size:26px; letter-spacing:4px; margin-bottom:6px;}
+  footer{
+    text-align:center;
+    color:rgba(255,255,255,0.55);
+    font-size:12px;
+    margin-top:14px;
+  }
+  @media (max-width:480px){
+    .methods{ grid-template-columns:repeat(2,1fr); }
+    h1{ font-size:22px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card" id="card">
+
+    <!-- START SCREEN -->
+    <div class="screen" id="startScreen">
+      <h1>🧪 Separation Station</h1>
+      <p class="lede">Six mystery mixtures just landed on your bench. Pick the right separation technique for each one — choose wrong, and things get messy (in a fun way).</p>
+      <div class="method-legend">
+        <div>🧻 <span>Filtration — insoluble solid from liquid</span></div>
+        <div>🔥 <span>Evaporation — dissolved solid from liquid</span></div>
+        <div>🧲 <span>Magnetic separation — magnetic solids</span></div>
+        <div>♨️ <span>Simple distillation — liquids, very different bp</span></div>
+        <div>🏭 <span>Fractional distillation — liquids, similar bp</span></div>
+        <div>🎨 <span>Chromatography — dyes and pigments</span></div>
+      </div>
+      <button class="big-btn" id="startBtn">Start the shift ▶</button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="gameScreen" style="display:none;">
+      <div class="topbar">
+        <div class="progress" id="progress"></div>
+        <div class="score" id="scoreDisplay">Score: 0</div>
+      </div>
+
+      <div class="mixture-box">
+        <h2 id="mixtureName">—</h2>
+        <p id="mixtureDesc">—</p>
+      </div>
+
+      <canvas id="canvas" width="680" height="360"></canvas>
+
+      <div class="methods" id="methodButtons"></div>
+
+      <div class="result-panel" id="resultPanel">
+        <div class="result-text" id="resultText"></div>
+        <button class="next-btn" id="nextBtn"></button>
+      </div>
+    </div>
+
+    <!-- END SCREEN -->
+    <div class="screen" id="endScreen" style="display:none;">
+      <h1>Shift complete!</h1>
+      <div class="final-score" id="finalScore">0</div>
+      <div class="stars" id="finalStars">★★★☆☆</div>
+      <div class="rank" id="finalRank">—</div>
+      <p class="lede" id="finalLede"></p>
+      <button class="big-btn" id="restartBtn">Run another shift 🔁</button>
+    </div>
+
+  </div>
+  <footer>Cambridge IGCSE Chemistry &middot; Mixtures, Separation &amp; Purity</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- palette ----------
+  const NAVY = "#16324A", TEAL = "#2E8F8A", GOLD = "#D9A441";
+
+  // ---------- round / method data ----------
+  const METHODS = [
+    { key:"filtration",     label:"Filtration",              icon:"🧻" },
+    { key:"evaporation",    label:"Evaporation",             icon:"🔥" },
+    { key:"magnetic",       label:"Magnetic Separation",     icon:"🧲" },
+    { key:"distillation",   label:"Simple Distillation",     icon:"♨️" },
+    { key:"fractional",     label:"Fractional Distillation", icon:"🏭" },
+    { key:"chromatography", label:"Chromatography",          icon:"🎨" }
+  ];
+  const METHOD_LABEL = {};
+  METHODS.forEach(m=>METHOD_LABEL[m.key]=m.label);
+
+  const ROUNDS = [
+    {
+      id:"sand_water", name:"Sand stirred into Water", short:"Sand + Water",
+      description:"A cloudy jar of pond water, muddy with sand.",
+      correctMethod:"filtration",
+      components:[
+        {name:"Sand", color:"#B08D57", shape:"square"},
+        {name:"Water", color:"#4FB6E0", shape:"drop"}
+      ]
+    },
+    {
+      id:"salt_water", name:"Salt fully dissolved in Water", short:"Salt Water",
+      description:"Sea water \u2014 you can't see any salt, but the taste says otherwise.",
+      correctMethod:"evaporation",
+      components:[
+        {name:"Salt", color:"#D8D3C4", shape:"dot"},
+        {name:"Water", color:"#4FB6E0", shape:"drop"}
+      ]
+    },
+    {
+      id:"iron_sulfur", name:"Iron filings mixed with Sulfur powder", short:"Iron + Sulfur",
+      description:"A dirty yellow-grey powder \u2014 the classic mixture.",
+      correctMethod:"magnetic",
+      components:[
+        {name:"Iron filings", color:"#7C828C", shape:"square"},
+        {name:"Sulfur powder", color:"#F2C94C", shape:"square"}
+      ]
+    },
+    {
+      id:"ethanol_water", name:"Ethanol mixed with Water", short:"Ethanol + Water",
+      description:"Ethanol (bp 78\u00b0C) mixed with water (bp 100\u00b0C).",
+      correctMethod:"distillation",
+      components:[
+        {name:"Ethanol", color:"#B892FF", shape:"drop"},
+        {name:"Water", color:"#4FB6E0", shape:"drop"}
+      ]
+    },
+    {
+      id:"petrol_diesel", name:"Petrol mixed with Diesel", short:"Petrol + Diesel",
+      description:"Crude oil hydrocarbons with close boiling points.",
+      correctMethod:"fractional",
+      components:[
+        {name:"Petrol", color:"#F2A65A", shape:"drop"},
+        {name:"Diesel", color:"#8B5E3C", shape:"drop"}
+      ]
+    },
+    {
+      id:"ink", name:"Black ink from a suspicious pen", short:"Mystery Ink",
+      description:"A pen confiscated from a certain forgery suspect...",
+      correctMethod:"chromatography",
+      components:[
+        {name:"Red dye", color:"#E4572E", shape:"dot"},
+        {name:"Blue dye", color:"#1B98E0", shape:"dot"},
+        {name:"Yellow dye", color:"#E8B923", shape:"dot"}
+      ]
+    },
+    {
+      id:"chalk_water", name:"Chalk dust stirred into Water", short:"Chalk + Water",
+      description:"A jug of cloudy white water from wiping down the blackboard.",
+      correctMethod:"filtration",
+      components:[
+        {name:"Chalk dust", color:"#E7E2D3", shape:"square"},
+        {name:"Water", color:"#4FB6E0", shape:"drop"}
+      ]
+    },
+    {
+      id:"sugar_water", name:"Sugar fully dissolved in Water", short:"Sugar Water",
+      description:"A suspiciously sweet glass left on the lab bench.",
+      correctMethod:"evaporation",
+      components:[
+        {name:"Sugar", color:"#E7D9B8", shape:"dot"},
+        {name:"Water", color:"#4FB6E0", shape:"drop"}
+      ]
+    },
+    {
+      id:"paperclips_rice", name:"Steel Paperclips mixed into a bowl of Rice", short:"Paperclips + Rice",
+      description:"The stationery cupboard and the staff kitchen had... an incident.",
+      correctMethod:"magnetic",
+      components:[
+        {name:"Paperclips", color:"#8A8F98", shape:"square"},
+        {name:"Rice", color:"#F3ECD8", shape:"square"}
+      ]
+    },
+    {
+      id:"methanol_water", name:"Methanol mixed with Water", short:"Methanol + Water",
+      description:"Methanol (bp 65\u00b0C) mixed with water (bp 100\u00b0C) \u2014 handle with care.",
+      correctMethod:"distillation",
+      components:[
+        {name:"Methanol", color:"#8FD9A8", shape:"drop"},
+        {name:"Water", color:"#4FB6E0", shape:"drop"}
+      ]
+    },
+    {
+      id:"kerosene_oil", name:"Kerosene mixed with Lubricating Oil", short:"Kerosene + Oil",
+      description:"Two crude oil fractions with close boiling points, mixed by mistake.",
+      correctMethod:"fractional",
+      components:[
+        {name:"Kerosene", color:"#F3D48A", shape:"drop"},
+        {name:"Lubricating oil", color:"#6B4A2F", shape:"drop"}
+      ]
+    },
+    {
+      id:"sports_drink", name:"The Coach's Mystery Sports Drink", short:"Sports Drink",
+      description:"A lurid green sports drink of suspiciously blended dyes.",
+      correctMethod:"chromatography",
+      components:[
+        {name:"Green dye", color:"#4CAF6D", shape:"dot"},
+        {name:"Yellow dye", color:"#E8B923", shape:"dot"},
+        {name:"Blue dye", color:"#1B98E0", shape:"dot"}
+      ]
+    },
+    {
+      id:"pharma_tablet", name:"A Suspicious Batch of \u201cHeadache\u201d Tablets", short:"Mystery Tablets",
+      description:"Confiscated from a market stall selling suspiciously cheap painkillers.",
+      correctMethod:"chromatography",
+      components:[
+        {name:"Genuine painkiller marker", color:"#2E8F8A", shape:"dot"},
+        {name:"Chalk filler", color:"#C9C2A8", shape:"dot"},
+        {name:"Counterfeit red dye", color:"#C0392B", shape:"dot"}
+      ]
+    }
+  ];
+
+  // ---------- state ----------
+  let gameRounds = ROUNDS.slice();  // shuffled copy used for the current playthrough
+  let roundIndex = 0;
+  let score = 0;
+  let attemptsThisRound = 0;
+  let particles = [];          // idle-state particles
+  let animState = null;        // active animation state object
+  let phase = "idle";          // idle | animating | result
+  let rafId = null;
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+
+  // ---------- helpers ----------
+  function lerp(a,b,t){ return a+(b-a)*t; }
+  function easeInOutCubic(t){ return t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }
+  function easeOutBack(t){ const c1=1.70158,c3=c1+1; return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2); }
+  function rand(a,b){ return a+Math.random()*(b-a); }
+  function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+
+  function drawRoundedRect(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+
+  function drawShape(ctx,shape,x,y,size,color,alpha){
+    ctx.save();
+    ctx.globalAlpha = alpha===undefined?1:alpha;
+    ctx.fillStyle = color;
+    if(shape==="square"){
+      ctx.translate(x,y);
+      ctx.rotate((x*0.13)%1);
+      ctx.fillRect(-size/2,-size/2,size,size);
+    } else if(shape==="dot"){
+      ctx.beginPath();
+      ctx.arc(x,y,size*0.42,0,Math.PI*2);
+      ctx.fill();
+    } else { // drop
+      ctx.beginPath();
+      ctx.arc(x,y,size*0.5,0,Math.PI*2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(x,y-size*0.28,size*0.28,size*0.4,0,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // ---------- build idle particles for a round ----------
+  function isDryMixture(round){
+    return round.components.every(c=>c.shape!=="drop");
+  }
+
+  function drawDish(ctx,x,y,w,h,label){
+    ctx.save();
+    const cx=x+w/2, cy=y+h*0.58, rx=w/2, ry=h*0.30;
+    ctx.strokeStyle = "#9fb3c8";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);
+    ctx.stroke();
+    ctx.fillStyle = "#f2ede0";
+    ctx.globalAlpha = 0.65;
+    ctx.beginPath();
+    ctx.ellipse(cx,cy,rx-5,ry-5,0,0,Math.PI*2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // subtle rim highlight
+    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(cx,cy-2,rx-3,ry-3,0,Math.PI,Math.PI*2);
+    ctx.stroke();
+    if(label){
+      ctx.fillStyle = "#7d8a97";
+      ctx.font = "12px Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText(label, cx, y+h+18);
+    }
+    ctx.restore();
+  }
+
+  function buildIdleParticles(round){
+    const list = [];
+    const beakerX = W/2-90, beakerY = 150, beakerW = 180, beakerH = 150;
+    const dry = isDryMixture(round);
+    const liquidTopY = beakerY + beakerH*0.35;
+    const perComp = round.components.length===3?9:14;
+    round.components.forEach((comp,ci)=>{
+      for(let i=0;i<perComp;i++){
+        list.push({
+          comp: comp, compIndex:ci,
+          x: rand(beakerX+16, beakerX+beakerW-16),
+          y: dry ? rand(beakerY+beakerH*0.42, beakerY+beakerH*0.78) : rand(liquidTopY+12, beakerY+beakerH-14),
+          phase: rand(0,Math.PI*2),
+          speed: rand(0.8,1.6),
+          size: comp.shape==="dot"? rand(6,8): rand(11,15)
+        });
+      }
+    });
+    return list;
+  }
+
+  function drawBeaker(ctx,x,y,w,h,label){
+    ctx.save();
+    ctx.strokeStyle = "#9fb3c8";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x,y+h);
+    ctx.quadraticCurveTo(x,y+h+10,x+14,y+h+10);
+    ctx.lineTo(x+w-14,y+h+10);
+    ctx.quadraticCurveTo(x+w,y+h+10,x+w,y+h);
+    ctx.lineTo(x+w,y);
+    ctx.stroke();
+    ctx.fillStyle = "#dff1ef";
+    ctx.globalAlpha = 0.5;
+    ctx.fillRect(x+2,y+h*0.35,w-4,h*0.65);
+    ctx.globalAlpha = 1;
+    if(label){
+      ctx.fillStyle = "#7d8a97";
+      ctx.font = "12px Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText(label, x+w/2, y+h+28);
+    }
+    ctx.restore();
+  }
+
+  function renderIdle(t){
+    ctx.clearRect(0,0,W,H);
+    const beakerX = W/2-90, beakerY = 150, beakerW = 180, beakerH = 150;
+    const round = gameRounds[roundIndex];
+    if(round && isDryMixture(round)){
+      drawDish(ctx,beakerX,beakerY,beakerW,beakerH,"the mixture");
+    } else {
+      drawBeaker(ctx,beakerX,beakerY,beakerW,beakerH,"the mixture");
+    }
+    particles.forEach(p=>{
+      const jx = Math.sin(t*0.002*p.speed + p.phase)*6;
+      const jy = Math.cos(t*0.0017*p.speed + p.phase*1.3)*5;
+      drawShape(ctx,p.comp.shape,p.x+jx,p.y+jy,p.size,p.comp.color);
+    });
+    ctx.save();
+    ctx.font = "bold 34px Segoe UI";
+    ctx.textAlign="center";
+    ctx.fillStyle = "rgba(22,50,74,0.12)";
+    ctx.fillText("?", W/2, 110);
+    ctx.restore();
+  }
+
+  let idleStart = performance.now();
+  function idleLoop(now){
+    if(phase==="idle"){
+      renderIdle(now-idleStart);
+      rafId = requestAnimationFrame(idleLoop);
+    }
+  }
+
+  // =========================================================
+  // METHOD ANIMATIONS
+  // Each returns { draw(ctxT), caption, success }
+  // ctxT is eased progress 0..1
+  // =========================================================
+
+  function pickComponents(round, predicate){
+    return round.components.filter(predicate);
+  }
+
+  function buildAnim(round, methodKey){
+    const success = round.correctMethod === methodKey;
+    switch(methodKey){
+      case "filtration": return animFiltration(round, success);
+      case "evaporation": return animEvaporation(round, success);
+      case "magnetic": return animMagnetic(round, success);
+      case "distillation": return animDistillation(round, success);
+      case "fractional": return animFractional(round, success);
+      case "chromatography": return animChromatography(round, success);
+    }
+  }
+
+  // ---- FILTRATION ----
+  function animFiltration(round, success){
+    const funnelX = W/2, funnelTopY = 60, funnelW = 130, funnelH = 70;
+    const flaskX = W/2-70, flaskY = 230, flaskW = 140, flaskH = 100;
+    const perComp = round.components.length===3?9:14;
+    const parts = [];
+    round.components.forEach((comp,ci)=>{
+      for(let i=0;i<perComp;i++){
+        const willBeCaught = success && comp.shape==="square"; // insoluble solids = squares
+        parts.push({
+          comp, willBeCaught,
+          startX: rand(funnelX-50, funnelX+50),
+          startY: rand(funnelTopY-30, funnelTopY),
+          size: comp.shape==="dot"?7:13,
+          fallDelay: rand(0,0.35),
+          pileSlot: i
+        });
+      }
+    });
+    let caughtCount = 0;
+    parts.forEach(p=>{ if(p.willBeCaught){ p.pileIndex = caughtCount++; } });
+
+    function draw(t){
+      ctx.clearRect(0,0,W,H);
+      // stand + flask
+      drawBeaker(ctx, flaskX, flaskY, flaskW, flaskH, "flask");
+      // funnel
+      ctx.save();
+      ctx.fillStyle = "#eef3f6";
+      ctx.strokeStyle = "#9fb3c8";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(funnelX-funnelW/2, funnelTopY);
+      ctx.lineTo(funnelX+funnelW/2, funnelTopY);
+      ctx.lineTo(funnelX+10, funnelTopY+funnelH);
+      ctx.lineTo(funnelX-10, funnelTopY+funnelH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // filter paper zigzag
+      ctx.beginPath();
+      ctx.strokeStyle = success ? "#c7b78a" : "#e2b9b9";
+      ctx.lineWidth = 2;
+      const zigY = funnelTopY+16;
+      ctx.moveTo(funnelX-funnelW/2+8, zigY);
+      for(let i=0;i<8;i++){
+        ctx.lineTo(funnelX-funnelW/2+8 + (i+1)*(funnelW-16)/8, zigY + (i%2===0? 8:-8));
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // liquid rising in flask
+      const liquidT = clamp((t-0.3)/0.6,0,1);
+      ctx.save();
+      ctx.fillStyle = "rgba(79,182,224,0.45)";
+      const liqH = flaskH*0.6*liquidT;
+      ctx.fillRect(flaskX+8, flaskY+flaskH-liqH-4, flaskW-16, liqH);
+      ctx.restore();
+
+      parts.forEach(p=>{
+        const localT = clamp((t-p.fallDelay)/0.65,0,1);
+        if(localT<=0) return;
+        let x,y,alpha=1;
+        if(p.willBeCaught){
+          // falls, stops at filter line, piles up
+          const stopY = zigY-6 - (p.pileIndex%10)*3;
+          const stopX = funnelX-40 + (p.pileIndex%12)*7 + (Math.floor(p.pileIndex/12)*3);
+          const fallT = clamp(localT/0.7,0,1);
+          x = lerp(p.startX, stopX, easeOutBack(fallT));
+          y = lerp(p.startY, stopY, fallT);
+        } else {
+          // passes through into flask
+          const midY = zigY+10;
+          const endX = flaskX + 20 + (Math.random()*0);
+          const endY = flaskY + flaskH - 14 - (p.pileSlot%6)*3;
+          if(localT<0.4){
+            const ft = localT/0.4;
+            x = lerp(p.startX, funnelX, ft);
+            y = lerp(p.startY, midY, ft);
+          } else {
+            const ft = (localT-0.4)/0.6;
+            x = lerp(funnelX, flaskX+30+(p.pileSlot*6)%(flaskW-40), ft);
+            y = lerp(midY, endY, ft);
+            if(!success){
+              alpha = 1;
+            }
+          }
+        }
+        drawShape(ctx,p.comp.shape,x,y,p.size,p.comp.color,alpha);
+      });
+
+      if(!success && t>0.55){
+        // torn paper flourish
+        ctx.save();
+        ctx.globalAlpha = clamp((t-0.55)/0.3,0,1);
+        ctx.fillStyle="#fff";
+        ctx.font="20px Segoe UI";
+        ctx.textAlign="center";
+        ctx.fillText("〰️ rip!", funnelX+70, zigY-10);
+        ctx.restore();
+      }
+    }
+
+    let caption;
+    if(success){
+      caption = { title:"Filtered!", text:`The ${round.components.find(c=>c.shape==='square').name.toLowerCase()} is caught as residue on the paper \u2014 clean filtrate drips through into the flask.` };
+    } else {
+      const hasSolidSquares = round.components.some(c=>c.shape==="square");
+      let why;
+      if(!hasSolidSquares){
+        why = `everything just streams straight through the paper \u2014 there's no insoluble solid to catch.`;
+      } else {
+        why = `the paper can't hold back what's already dissolved or mixed in \u2014 it all washes through together.`;
+      }
+      caption = { title:"Straight through!", text:`Filtration only catches insoluble solids, so ${why} ${round.short} needed ${METHOD_LABEL[round.correctMethod]}.` };
+    }
+    return { draw, success, caption, duration:2400 };
+  }
+
+  // ---- EVAPORATION ----
+  function animEvaporation(round, success){
+    const dishX = W/2, dishY = 250, dishW = 170;
+    const perComp = round.components.length===3?9:14;
+    const parts = [];
+    round.components.forEach((comp,ci)=>{
+      for(let i=0;i<perComp;i++){
+        parts.push({
+          comp,
+          x: rand(dishX-dishW/2+16, dishX+dishW/2-16),
+          y: rand(dishY-10, dishY+18),
+          isWater: comp.shape==="drop",
+          phase: rand(0,Math.PI*2),
+          slot:i
+        });
+      }
+    });
+    function draw(t){
+      ctx.clearRect(0,0,W,H);
+      // tripod + dish
+      ctx.save();
+      ctx.strokeStyle = "#9fb3c8";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(dishX,dishY+18,dishW/2,16,0,0,Math.PI*2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(dishX-60,dishY+70); ctx.lineTo(dishX-20,dishY+34);
+      ctx.moveTo(dishX+60,dishY+70); ctx.lineTo(dishX+20,dishY+34);
+      ctx.moveTo(dishX,dishY+75); ctx.lineTo(dishX,dishY+36);
+      ctx.stroke();
+      // flame
+      const flick = 1+Math.sin(t*30)*0.08;
+      ctx.save();
+      ctx.translate(dishX,dishY+92);
+      ctx.scale(flick,flick);
+      const grad = ctx.createRadialGradient(0,0,2,0,0,20);
+      grad.addColorStop(0,"#fff3b0");
+      grad.addColorStop(0.5,success||t<0.7?"#f6a336":"#8a5a2b");
+      grad.addColorStop(1,"rgba(246,163,54,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0,-22);
+      ctx.quadraticCurveTo(14,0,0,20);
+      ctx.quadraticCurveTo(-14,0,0,-22);
+      ctx.fill();
+      ctx.restore();
+      ctx.restore();
+
+      const burn = !success && t>0.5;
+      parts.forEach(p=>{
+        if(success){
+          if(p.isWater){
+            // rises as steam & fades
+            const st = clamp((t-0.15)/0.75,0,1);
+            const y = lerp(p.y, p.y-140, st);
+            const x = p.x + Math.sin(t*6+p.phase)*8;
+            const alpha = 1-st;
+            if(alpha>0.02) drawShape(ctx,"drop",x,y,p.comp.shape==="dot"?7:12,"#dff3f7",alpha*0.9);
+          } else {
+            // clusters + sparkles
+            const ct = clamp((t-0.3)/0.6,0,1);
+            const targetX = dishX + (p.slot%7-3)*14;
+            const targetY = dishY+6 + Math.floor(p.slot/7)*10;
+            const x = lerp(p.x,targetX,easeOutBack(ct));
+            const y = lerp(p.y,targetY,easeOutBack(ct));
+            drawShape(ctx,p.comp.shape,x,y,10,p.comp.color);
+            if(t>0.75 && Math.random()<0.02){
+              ctx.save();
+              ctx.fillStyle="#fff";
+              ctx.globalAlpha=0.9;
+              ctx.beginPath();
+              ctx.arc(x+rand(-6,6),y+rand(-6,6),1.6,0,Math.PI*2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        } else {
+          // burns / smokes or (if all-liquid) evaporates to nothing
+          const allLiquid = round.components.every(c=>c.shape!=="square" && c.shape!=="dot" || c.shape==="drop");
+          if(burn){
+            const bt = clamp((t-0.5)/0.45,0,1);
+            const col = lerpColor(p.comp.color, "#2b1c14", bt);
+            drawShape(ctx,p.comp.shape,p.x,p.y,10,col, 1-(round.components.every(c=>c.shape==="drop")?bt*0.9:0));
+          } else {
+            drawShape(ctx,p.comp.shape,p.x + Math.sin(t*4+p.phase)*2,p.y,10,p.comp.color);
+          }
+        }
+      });
+
+      if(!success && t>0.55){
+        for(let i=0;i<3;i++){
+          const sx = dishX-40+i*40 + Math.sin(t*10+i)*4;
+          const sy = dishY-10 - (t-0.55)*90 - i*10;
+          ctx.save();
+          ctx.globalAlpha = clamp(1-(t-0.55)*1.3,0,0.6);
+          ctx.fillStyle="#888";
+          ctx.beginPath();
+          ctx.arc(sx,sy,8,0,Math.PI*2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+    let caption;
+    if(success){
+      const solid = round.components.find(c=>c.shape!=="drop");
+      caption = { title:"Crystallised!", text:`The water boils away as steam, leaving sparkling ${solid.name.toLowerCase()} crystals behind.` };
+    } else {
+      const allLiquid = round.components.every(c=>c.shape==="drop");
+      let why;
+      if(allLiquid){
+        why = "every liquid just boils away completely \u2014 you're left with an empty, bone-dry dish (and no ethanol/fuel left to collect!).";
+      } else if(round.components.some(c=>c.shape==="square")){
+        why = "the solid was never dissolved, so you've just baked it onto the dish for no reason.";
+      } else {
+        why = "everything left behind is a mixed, muddy blob \u2014 nothing has actually been separated.";
+      }
+      caption = { title:"Overcooked!", text:`${why[0].toUpperCase()+why.slice(1)} ${round.short} needed ${METHOD_LABEL[round.correctMethod]}.` };
+    }
+    return { draw, success, caption, duration:2600 };
+  }
+
+  function lerpColor(c1,c2,t){
+    const p1=hexToRgb(c1), p2=hexToRgb(c2);
+    const r=Math.round(lerp(p1.r,p2.r,t)), g=Math.round(lerp(p1.g,p2.g,t)), b=Math.round(lerp(p1.b,p2.b,t));
+    return `rgb(${r},${g},${b})`;
+  }
+  function hexToRgb(hex){
+    hex = hex.replace("#","");
+    if(hex.length===3) hex = hex.split("").map(c=>c+c).join("");
+    const num = parseInt(hex,16);
+    return { r:(num>>16)&255, g:(num>>8)&255, b:num&255 };
+  }
+
+  // ---- MAGNETIC ----
+  function animMagnetic(round, success){
+    const surfaceY = 260;
+    const perComp = round.components.length===3?9:14;
+    const parts = [];
+    round.components.forEach((comp,ci)=>{
+      const isMagnetic = success && ci===0; // by convention iron is first component in its round
+      for(let i=0;i<perComp;i++){
+        parts.push({
+          comp, isMagnetic,
+          x: rand(W/2-100,W/2+100),
+          y: rand(surfaceY-20,surfaceY+20),
+          phase: rand(0,Math.PI*2)
+        });
+      }
+    });
+    function draw(t){
+      ctx.clearRect(0,0,W,H);
+      // bench surface
+      ctx.save();
+      ctx.strokeStyle="#c9d3da";
+      ctx.lineWidth=3;
+      ctx.beginPath();
+      ctx.moveTo(60,surfaceY+40); ctx.lineTo(W-60,surfaceY+40);
+      ctx.stroke();
+      ctx.restore();
+
+      // magnet sweep path
+      const sweepT = (Math.sin(t*Math.PI*1.6-Math.PI/2)+1)/2; // 0..1..0
+      const magnetX = lerp(W/2-140, W/2+140, sweepT);
+      const magnetY = 90 + Math.sin(t*Math.PI*3.2)*4;
+
+      const anyMagnetic = round.components.some((c,ci)=> ci===0 && success);
+      parts.forEach(p=>{
+        let x=p.x, y=p.y;
+        if(success && p.isMagnetic){
+          const dx = magnetX-p.x, dy=magnetY-p.y;
+          const dist = Math.sqrt(dx*dx+dy*dy);
+          const pull = clamp((260-dist)/260, 0, 1) * clamp((t-0.15)/0.6,0,1);
+          x = p.x + dx*pull*0.92;
+          y = p.y + dy*pull*0.92;
+        } else if(!success){
+          // little useless jiggle to show "trying"
+          x = p.x + Math.sin(t*20+p.phase)*1.2;
+          y = p.y + Math.cos(t*20+p.phase)*1.2;
+        }
+        drawShape(ctx,p.comp.shape,x,y,12,p.comp.color);
+      });
+
+      // draw magnet (wand + horseshoe look)
+      ctx.save();
+      ctx.translate(magnetX,magnetY);
+      ctx.fillStyle = "#b23b3b";
+      drawRoundedRect(ctx,-16,-14,32,28,6);
+      ctx.fill();
+      ctx.fillStyle="#dedede";
+      ctx.fillRect(-16,10,14,8);
+      ctx.fillRect(2,10,14,8);
+      ctx.fillStyle="#fff";
+      ctx.font="bold 11px Segoe UI";
+      ctx.textAlign="center";
+      ctx.fillText("N", -9, -3);
+      ctx.fillText("S", 9, -3);
+      if(!success && t>0.8){
+        ctx.font="16px Segoe UI";
+        ctx.fillText("?", 0, -22);
+      }
+      ctx.restore();
+    }
+    let caption;
+    if(success){
+      caption = { title:"Snap!", text:"The iron filings leap straight to the magnet \u2014 the sulfur doesn't move an inch. Neatly sorted." };
+    } else {
+      caption = { title:"Nothing happens...", text:`The magnet swings back and forth and... nothing. None of ${round.short.toLowerCase()} is magnetic. Needed: ${METHOD_LABEL[round.correctMethod]}.` };
+    }
+    return { draw, success, caption, duration:2400 };
+  }
+
+  // ---- SIMPLE DISTILLATION ----
+  function animDistillation(round, success){
+    const flaskX = W/2-170, flaskY = 250, flaskW=110, flaskH=90;
+    const collectX = W/2+140, collectY=250, collectW=90, collectH=80;
+    const tubeTopY = 90;
+    const perComp = round.components.length===3?9:14;
+    const parts = [];
+    round.components.forEach((comp,ci)=>{
+      const lowBP = success ? ci===0 : false; // by convention first liquid is the lower-bp one
+      for(let i=0;i<perComp;i++){
+        parts.push({
+          comp, lowBP,
+          x: rand(flaskX+15,flaskX+flaskW-15),
+          y: rand(flaskY+30,flaskY+flaskH-10),
+          delay: rand(0,0.4),
+          slot:i
+        });
+      }
+    });
+    function draw(t){
+      ctx.clearRect(0,0,W,H);
+      drawBeaker(ctx,flaskX,flaskY,flaskW,flaskH,"heated flask");
+      drawBeaker(ctx,collectX,collectY,collectW,collectH,"collected");
+      // tube
+      ctx.save();
+      ctx.strokeStyle="#9fb3c8";
+      ctx.lineWidth=4;
+      ctx.beginPath();
+      ctx.moveTo(flaskX+flaskW/2,flaskY-6);
+      ctx.lineTo(flaskX+flaskW/2,tubeTopY);
+      ctx.lineTo(collectX+collectW/2-4,tubeTopY);
+      ctx.lineTo(collectX+collectW/2-4,collectY-6);
+      ctx.stroke();
+      // condenser hatch marks
+      ctx.strokeStyle="#c9dbe6";
+      ctx.lineWidth=2;
+      for(let i=0;i<7;i++){
+        const cx = flaskX+flaskW/2+30+i*18;
+        if(cx < collectX+collectW/2-10){
+          ctx.beginPath();
+          ctx.moveTo(cx,tubeTopY-8); ctx.lineTo(cx,tubeTopY+8);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // flame under flask
+      ctx.save();
+      const flick=1+Math.sin(t*30)*0.08;
+      ctx.translate(flaskX+flaskW/2,flaskY+flaskH+18);
+      ctx.scale(flick,flick);
+      const grad=ctx.createRadialGradient(0,0,2,0,0,16);
+      grad.addColorStop(0,"#fff3b0"); grad.addColorStop(0.6,"#f6a336"); grad.addColorStop(1,"rgba(246,163,54,0)");
+      ctx.fillStyle=grad;
+      ctx.beginPath();
+      ctx.moveTo(0,-16); ctx.quadraticCurveTo(10,0,0,16); ctx.quadraticCurveTo(-10,0,0,-16);
+      ctx.fill();
+      ctx.restore();
+
+      let leftLevel = 1, rightLevel=0;
+      parts.forEach(p=>{
+        const goes = success ? p.lowBP : (t>0.35); // fail: everything eventually goes
+        const lt = clamp((t-p.delay-(success?0.05:0.3))/0.55,0,1);
+        if(!goes || lt<=0){
+          drawShape(ctx,p.comp.shape,p.x,p.y - (goes?0:0),11,p.comp.color, 1);
+          return;
+        }
+        let x,y;
+        if(lt<0.35){
+          const ft=lt/0.35;
+          x = lerp(p.x, flaskX+flaskW/2, ft);
+          y = lerp(p.y, flaskY-6, ft);
+        } else if(lt<0.75){
+          const ft=(lt-0.35)/0.4;
+          x = lerp(flaskX+flaskW/2, collectX+collectW/2-4, ft);
+          y = tubeTopY;
+        } else {
+          const ft=(lt-0.75)/0.25;
+          x = collectX+collectW/2-4 + (p.slot%5-2)*8;
+          y = lerp(tubeTopY, collectY+collectH-16-(p.slot%5)*3, ft);
+        }
+        const col = success ? p.comp.color : mixAllColor(round);
+        drawShape(ctx,p.comp.shape,x,y,10,col);
+      });
+    }
+    function mixAllColor(round){
+      // muddy average of component colors for the "everything boiled over together" fail look
+      let r=0,g=0,b=0;
+      round.components.forEach(c=>{ const rgb=hexToRgb(c.color); r+=rgb.r; g+=rgb.g; b+=rgb.b; });
+      const n=round.components.length;
+      return `rgb(${Math.round(r/n*0.7)},${Math.round(g/n*0.7)},${Math.round(b/n*0.7)})`;
+    }
+    let caption;
+    if(success){
+      const low = round.components[0], high=round.components[1];
+      caption = { title:"Distilled!", text:`${low.name} boils off first, travels up the tube, cools in the condenser and drips out pure. ${high.name} stays behind in the flask.` };
+    } else {
+      const similar = round.correctMethod === "fractional";
+      let why = similar
+        ? "the boiling points are too close together \u2014 both liquids boil over at once and end up mixed in the collection flask."
+        : "everything just boils over together into one muddled, useless puddle.";
+      caption = { title:"All mixed up!", text:`${why[0].toUpperCase()+why.slice(1)} ${round.short} needed ${METHOD_LABEL[round.correctMethod]}.` };
+    }
+    return { draw, success, caption, duration:2800 };
+  }
+
+  // ---- FRACTIONAL DISTILLATION ----
+  function animFractional(round, success){
+    const flaskX = W/2-40, flaskY=280, flaskW=100, flaskH=70;
+    const colX = W/2-10, colTop=60, colBottom=270, colW=46;
+    const flaskAX = W/2-190, flaskBX = W/2+140, collectY=170, collectW=80, collectH=64;
+    const perComp = round.components.length===3?9:14;
+    const parts = [];
+    round.components.forEach((comp,ci)=>{
+      for(let i=0;i<perComp;i++){
+        parts.push({ comp, compIndex:ci,
+          x: rand(flaskX+15,flaskX+flaskW-15),
+          y: rand(flaskY+20,flaskY+flaskH-10),
+          delay: rand(0,0.35), slot:i
+        });
+      }
+    });
+    function draw(t){
+      ctx.clearRect(0,0,W,H);
+      drawBeaker(ctx,flaskX,flaskY,flaskW,flaskH,"heat");
+      drawBeaker(ctx,flaskAX,collectY,collectW,collectH,round.components[0].name);
+      drawBeaker(ctx,flaskBX,collectY,collectW,collectH,round.components[1]?round.components[1].name:"fraction B");
+
+      // column
+      ctx.save();
+      ctx.strokeStyle="#9fb3c8";
+      ctx.fillStyle="#eef3f6";
+      ctx.lineWidth=3;
+      drawRoundedRect(ctx,colX-colW/2,colTop,colW,colBottom-colTop,10);
+      ctx.fill(); ctx.stroke();
+      for(let i=1;i<6;i++){
+        const y = colTop + (colBottom-colTop)*i/6;
+        ctx.beginPath();
+        ctx.moveTo(colX-colW/2+4,y); ctx.lineTo(colX+colW/2-4,y);
+        ctx.strokeStyle="#c9dbe6";
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // tubes to flasks
+      ctx.save();
+      ctx.strokeStyle="#9fb3c8"; ctx.lineWidth=3;
+      ctx.beginPath();
+      ctx.moveTo(colX-colW/2,colTop+30); ctx.lineTo(flaskAX+collectW/2,colTop+30); ctx.lineTo(flaskAX+collectW/2,collectY-4);
+      ctx.moveTo(colX+colW/2,colTop+70); ctx.lineTo(flaskBX+collectW/2,colTop+70); ctx.lineTo(flaskBX+collectW/2,collectY-4);
+      ctx.stroke();
+      ctx.restore();
+
+      // flame
+      ctx.save();
+      const flick=1+Math.sin(t*30)*0.08;
+      ctx.translate(flaskX+flaskW/2,flaskY+flaskH+18);
+      ctx.scale(flick,flick);
+      const grad=ctx.createRadialGradient(0,0,2,0,0,16);
+      grad.addColorStop(0,"#fff3b0"); grad.addColorStop(0.6,"#f6a336"); grad.addColorStop(1,"rgba(246,163,54,0)");
+      ctx.fillStyle=grad;
+      ctx.beginPath();
+      ctx.moveTo(0,-16); ctx.quadraticCurveTo(10,0,0,16); ctx.quadraticCurveTo(-10,0,0,-16);
+      ctx.fill();
+      ctx.restore();
+
+      parts.forEach(p=>{
+        const lt = clamp((t-p.delay-0.1)/0.6,0,1);
+        if(lt<=0){ drawShape(ctx,p.comp.shape,p.x,p.y,10,p.comp.color); return; }
+        let x,y;
+        if(success){
+          const exitY = colTop + 30 + p.compIndex*40;
+          const targetFlaskX = p.compIndex===0? flaskAX : flaskBX;
+          if(lt<0.4){
+            const ft=lt/0.4;
+            x = lerp(p.x, colX, ft);
+            y = lerp(p.y, colBottom-10, ft);
+          } else if(lt<0.7){
+            const ft=(lt-0.4)/0.3;
+            x = colX;
+            y = lerp(colBottom-10, exitY, ft);
+          } else {
+            const ft=(lt-0.7)/0.3;
+            x = lerp(colX, targetFlaskX+collectW/2+(p.slot%5-2)*7, ft);
+            y = lerp(exitY, collectY+collectH-16-(p.slot%5)*3, ft);
+          }
+          drawShape(ctx,p.comp.shape,x,y,10,p.comp.color);
+        } else {
+          // clog in the column, jiggling, never escapes
+          if(lt<0.4){
+            const ft=lt/0.4;
+            x = lerp(p.x, colX + (p.slot%5-2)*6, ft);
+            y = lerp(p.y, colBottom-20-(p.slot%8)*5, ft);
+          } else {
+            x = colX + (p.slot%5-2)*6 + Math.sin(t*20+p.slot)*1.5;
+            y = colBottom-20-(p.slot%8)*5;
+          }
+          drawShape(ctx,p.comp.shape,x,y,10,p.comp.color);
+        }
+      });
+
+      if(!success && t>0.6){
+        ctx.save();
+        ctx.globalAlpha = clamp((t-0.6)/0.3,0,1)*0.7;
+        ctx.fillStyle="#8a8f98";
+        ctx.beginPath();
+        ctx.arc(colX+18,colTop-6,7,0,Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    let caption;
+    if(success){
+      caption = { title:"Fractionated!", text:`The column sorts them by boiling point \u2014 ${round.components[0].name.toLowerCase()} and ${round.components[1].name.toLowerCase()} collect separately.` };
+    } else {
+      caption = { title:"Clogged column!", text:`It all just clumps up halfway and refuses to separate. ${round.short} needed ${METHOD_LABEL[round.correctMethod]}.` };
+    }
+    return { draw, success, caption, duration:2800 };
+  }
+
+  // ---- CHROMATOGRAPHY ----
+  function animChromatography(round, success){
+    const stripX = W/2, stripTop=50, stripBottom=300, stripW=70;
+    const baseY = stripBottom-20;
+    const isDyeRound = round.correctMethod === "chromatography";
+    function draw(t){
+      ctx.clearRect(0,0,W,H);
+      // solvent tray
+      ctx.save();
+      ctx.fillStyle="#cfe8ef";
+      ctx.fillRect(stripX-50,stripBottom+4,100,14);
+      ctx.strokeStyle="#9fb3c8";
+      ctx.lineWidth=2;
+      ctx.strokeRect(stripX-50,stripBottom+4,100,14);
+      ctx.restore();
+      // paper strip
+      ctx.save();
+      ctx.fillStyle="#fffef8";
+      ctx.strokeStyle="#d8d2bd";
+      ctx.lineWidth=2;
+      ctx.fillRect(stripX-stripW/2,stripTop,stripW,stripBottom-stripTop+18);
+      ctx.strokeRect(stripX-stripW/2,stripTop,stripW,stripBottom-stripTop+18);
+      ctx.restore();
+      // baseline
+      ctx.save();
+      ctx.strokeStyle="#999";
+      ctx.setLineDash([3,3]);
+      ctx.beginPath();
+      ctx.moveTo(stripX-stripW/2+4,baseY); ctx.lineTo(stripX+stripW/2-4,baseY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // solvent front rising
+      const frontT = clamp(t/0.9,0,1);
+      const frontY = lerp(baseY+14, stripTop+14, frontT);
+      ctx.save();
+      ctx.strokeStyle=TEAL;
+      ctx.setLineDash([4,3]);
+      ctx.beginPath();
+      ctx.moveTo(stripX-stripW/2+2,frontY); ctx.lineTo(stripX+stripW/2-2,frontY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha=0.06;
+      ctx.fillStyle=TEAL;
+      ctx.fillRect(stripX-stripW/2+2, frontY, stripW-4, baseY-frontY+14);
+      ctx.restore();
+
+      if(success){
+        round.components.forEach((comp,ci)=>{
+          const travel = 0.3 + ci*0.22; // different Rf per dye
+          const spotY = lerp(baseY, stripTop+18, Math.min(frontT, 1) * travel / 0.85 );
+          const clampedY = clamp(spotY, stripTop+16, baseY);
+          const spread = clamp(t*1.2,0,1);
+          ctx.save();
+          ctx.globalAlpha = 0.85;
+          ctx.fillStyle = comp.color;
+          ctx.beginPath();
+          ctx.arc(stripX + (ci-1)*0, Math.max(clampedY, frontY+6), 7+spread*2, 0, Math.PI*2);
+          ctx.fill();
+          ctx.restore();
+        });
+      } else {
+        // stays as one blob at baseline, or smears slightly
+        const smear = clamp(t*0.6,0,1);
+        round.components.forEach((comp,ci)=>{
+          ctx.save();
+          ctx.globalAlpha=0.55;
+          ctx.fillStyle= isDyeRound ? comp.color : "#8a8f98";
+          ctx.beginPath();
+          ctx.arc(stripX, baseY, 8+smear*4, 0, Math.PI*2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+    }
+    let caption;
+    if(success){
+      caption = { title:"Separated!", text:"The solvent carries each dye a different distance up the paper \u2014 three clean bands of colour." };
+    } else {
+      const hasDye = round.correctMethod === "chromatography";
+      let why = "the spot just sits there and smears \u2014 nothing here dissolves and travels with the solvent like a dye would.";
+      caption = { title:"Just a smear...", text:`${why[0].toUpperCase()+why.slice(1)} ${round.short} needed ${METHOD_LABEL[round.correctMethod]}.` };
+    }
+    return { draw, success, caption, duration:2400 };
+  }
+
+  // =========================================================
+  // GAME FLOW
+  // =========================================================
+
+  const progressEl = document.getElementById("progress");
+  const scoreDisplay = document.getElementById("scoreDisplay");
+  const mixtureNameEl = document.getElementById("mixtureName");
+  const mixtureDescEl = document.getElementById("mixtureDesc");
+  const methodButtonsEl = document.getElementById("methodButtons");
+  const resultPanel = document.getElementById("resultPanel");
+  const resultText = document.getElementById("resultText");
+  const nextBtn = document.getElementById("nextBtn");
+  const cardEl = document.getElementById("card");
+
+  function buildProgressDots(){
+    progressEl.innerHTML = "";
+    gameRounds.forEach((r,i)=>{
+      const d = document.createElement("div");
+      d.className = "dot" + (i<roundIndex? " done": i===roundIndex? " current":"");
+      progressEl.appendChild(d);
+    });
+  }
+
+  function buildMethodButtons(){
+    methodButtonsEl.innerHTML = "";
+    METHODS.forEach(m=>{
+      const btn = document.createElement("button");
+      btn.className = "method-btn";
+      btn.innerHTML = `<span class="icon">${m.icon}</span><span>${m.label}</span>`;
+      btn.addEventListener("click", ()=> chooseMethod(m.key, btn));
+      methodButtonsEl.appendChild(btn);
+    });
+  }
+
+  function startRound(){
+    phase = "idle";
+    attemptsThisRound = 0;
+    resultPanel.classList.remove("show","success","fail");
+    const round = gameRounds[roundIndex];
+    mixtureNameEl.textContent = round.name;
+    mixtureDescEl.textContent = round.description;
+    particles = buildIdleParticles(round);
+    buildProgressDots();
+    buildMethodButtons();
+    scoreDisplay.textContent = "Score: " + score;
+    idleStart = performance.now();
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(idleLoop);
+  }
+
+  function chooseMethod(methodKey, btnEl){
+    if(phase!=="idle") return;
+    phase = "animating";
+    attemptsThisRound++;
+    cancelAnimationFrame(rafId);
+    Array.from(methodButtonsEl.children).forEach(b=>b.disabled=true);
+
+    const round = gameRounds[roundIndex];
+    const anim = buildAnim(round, methodKey);
+    btnEl.classList.add(anim.success? "picked-correct":"picked-wrong");
+
+    const start = performance.now();
+    function loop(now){
+      const t = clamp((now-start)/anim.duration, 0, 1);
+      anim.draw(easeInOutCubic(t));
+      if(t<1){
+        rafId = requestAnimationFrame(loop);
+      } else {
+        showResult(anim, round, methodKey);
+      }
+    }
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function showResult(anim, round, methodKey){
+    phase = "result";
+    resultPanel.classList.add("show", anim.success? "success":"fail");
+    resultText.innerHTML = `<b>${anim.caption.title}</b>${anim.caption.text}`;
+    if(anim.success){
+      const pts = Math.max(10-(attemptsThisRound-1)*3, 2);
+      score += pts;
+      nextBtn.textContent = roundIndex < gameRounds.length-1 ? "Next mixture ▶" : "See results 🏁";
+      nextBtn.onclick = ()=>{
+        roundIndex++;
+        if(roundIndex>=gameRounds.length){ showEnd(); }
+        else { startRound(); }
+      };
+    } else {
+      cardEl.classList.remove("shake"); void cardEl.offsetWidth; cardEl.classList.add("shake");
+      nextBtn.textContent = "Try again 🔁";
+      nextBtn.onclick = ()=>{
+        resultPanel.classList.remove("show","success","fail");
+        Array.from(methodButtonsEl.children).forEach(b=>{
+          b.disabled=false;
+          b.classList.remove("picked-correct","picked-wrong");
+        });
+        phase = "idle";
+        idleStart = performance.now();
+        rafId = requestAnimationFrame(idleLoop);
+      };
+    }
+    scoreDisplay.textContent = "Score: " + score;
+  }
+
+  function showEnd(){
+    document.getElementById("gameScreen").style.display = "none";
+    document.getElementById("endScreen").style.display = "block";
+    const maxScore = gameRounds.length*10;
+    document.getElementById("finalScore").textContent = score + " / " + maxScore;
+    const pct = score/maxScore;
+    const starCount = clamp(Math.round(pct*5),1,5);
+    document.getElementById("finalStars").textContent = "★".repeat(starCount)+"☆".repeat(5-starCount);
+    let rank, lede;
+    if(pct>=0.9){ rank="Master Separator 🏆"; lede="Flawless bench work \u2014 Professor Peabody's case is closed and the lab is spotless."; }
+    else if(pct>=0.7){ rank="Solid Chemist 🧪"; lede="A few messy moments, but every mixture met its match in the end."; }
+    else if(pct>=0.45){ rank="Trainee Technician 🥼"; lede="Some smoke, some smears \u2014 but you're getting the hang of it. Review the ones you retried!"; }
+    else { rank="Needs a Lab Coat & a Nap 😅"; lede="Quite the eventful shift. Maybe review filtration vs evaporation vs distillation before your next one!"; }
+    document.getElementById("finalRank").textContent = rank;
+    document.getElementById("finalLede").textContent = lede;
+  }
+
+  document.getElementById("startBtn").addEventListener("click", ()=>{
+    document.getElementById("startScreen").style.display = "none";
+    document.getElementById("gameScreen").style.display = "block";
+    gameRounds = shuffle(ROUNDS);
+    roundIndex = 0; score = 0;
+    startRound();
+  });
+
+  document.getElementById("restartBtn").addEventListener("click", ()=>{
+    document.getElementById("endScreen").style.display = "none";
+    document.getElementById("gameScreen").style.display = "block";
+    gameRounds = shuffle(ROUNDS);
+    roundIndex = 0; score = 0;
+    startRound();
+  });
+
+})();
+</script>
+</body>
+</html>
